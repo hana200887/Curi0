@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function member(classId) { return signedIn() && exists(/databases/$(database)/documents/classes/$(classId)/members/$(request.auth.uid)); }
+    function teacher(classId) { return member(classId) && get(/databases/$(database)/documents/classes/$(classId)/members/$(request.auth.uid)).data.role == 'teacher'; }
+
+    match /profiles/{userId} { allow read: if signedIn() && request.auth.uid == userId; allow write: if false; }
+    match /classes/{classId} {
+      allow read: if member(classId);
+      allow write: if false;
+      match /members/{userId} { allow read: if member(classId); allow write: if false; }
+      match /assessments/{assessmentId} {
+        allow read: if member(classId);
+        allow write: if false;
+        match /attempts/{userId} { allow read: if teacher(classId) || (signedIn() && request.auth.uid == userId); allow write: if false; }
+      }
+      match /answerKeys/{assessmentId} { allow read, write: if false; }
+      match /assessmentDrafts/{assessmentId} { allow read: if teacher(classId); allow write: if false; }
+      match /insights/{insightId} { allow read: if teacher(classId); allow write: if false; }
+      // Draft and approved text share a document; release a separate safe API before self reads.
+      match /studentInsights/{userId}/{document=**} { allow read: if teacher(classId); allow write: if false; }
+    }
+    match /studentClasses/{userId}/{document=**} { allow read, write: if false; }
+  }
+}
