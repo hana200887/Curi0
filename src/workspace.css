@@ -60,3 +60,7 @@
 @media (max-width: 900px) { .teacher-app .sidebar { display: block; padding: 18px; } .teacher-app .sidebar nav { display: flex; flex-wrap: wrap; } .teacher-app .class-button { width: auto; } .teacher-app .sidebar form { max-width: 400px; } }
 @media (max-width: 700px) { .student-review-metrics, .student-review-grid { grid-template-columns: 1fr; }.answer-review .answer-evidence { display: block; }.answer-review .answer-evidence > p { min-width: 0; text-align: left; } }
 @media (max-width: 620px) { .form-grid { grid-template-columns: 1fr; } .teacher-app .panel { padding: 18px; } }
+
+.assessment-preview { max-width: 900px; }.assessment-preview > p { color: #68768b; }.question-preview { margin-top: 16px; padding: 16px; border: 1px solid #e4e9f2; border-radius: 12px; background: #fbfcfe; }.question-preview > p { margin: 8px 0; white-space: pre-wrap; }.question-preview ol { margin: 0; padding-left: 28px; }.question-preview li { margin: 5px 0; }.question-preview .correct-choice { color: #207958; font-weight: 750; }
+.student-review-grid > article { min-width: 0; }
+@media (max-width: 700px) { .teacher-app input, .teacher-app textarea, .teacher-app select { font-size: 16px; } }

@@ -75,19 +75,49 @@ export function buildStudentReviewDashboard({ assessment, attempt }) {
   }
 }
 
-export function buildClassDashboard({ roster, assessment, attempts }) {
+export function buildClassDashboard({ roster, assessment, attempts, progress = [] }) {
   const attemptByStudent = new Map(attempts.map((attempt) => [attempt.studentId, attempt]))
   const submittedAttempts = roster.map((student) => attemptByStudent.get(student.id)).filter(Boolean)
+  const progressByStudent = new Map(progress.map((item) => [item.studentId, item.status]))
+  const studentProgress = roster.map((student) => ({
+    studentId: student.id,
+    status: attemptByStudent.has(student.id) ? 'submitted' : progressByStudent.get(student.id) === 'in_progress' ? 'in_progress' : progressByStudent.get(student.id) === 'expired' ? 'expired' : 'not_started',
+  }))
+  const progressCounts = {
+    submitted: studentProgress.filter((item) => item.status === 'submitted').length,
+    inProgress: studentProgress.filter((item) => item.status === 'in_progress').length,
+    expired: studentProgress.filter((item) => item.status === 'expired').length,
+    notStarted: studentProgress.filter((item) => item.status === 'not_started').length,
+  }
   const questionStats = assessment.questions.map((question, index) => {
     const correct = submittedAttempts.filter((attempt) => attempt.answers?.[question.id] === question.correctChoice).length
     return { questionId: question.id, topic: question.topic, correctRate: submittedAttempts.length ? Math.round((correct / submittedAttempts.length) * 100) : 0, index }
   })
   const hardestQuestions = submittedAttempts.length ? questionStats.sort((left, right) => left.correctRate - right.correctRate || left.index - right.index).map(({ index: _index, ...question }) => question) : []
   const averageScore = submittedAttempts.length ? Math.round(submittedAttempts.reduce((sum, attempt) => sum + attempt.scorePercent, 0) / submittedAttempts.length) : null
+  const scoreBands = [
+    { label: '0–49', min: 0, max: 49 },
+    { label: '50–69', min: 50, max: 69 },
+    { label: '70–84', min: 70, max: 84 },
+    { label: '85–100', min: 85, max: 100 },
+  ].map(({ label, min, max }) => ({ label, count: submittedAttempts.filter((attempt) => attempt.scorePercent >= min && attempt.scorePercent <= max).length }))
+  const topics = new Map()
+  for (const question of assessment.questions) {
+    const current = topics.get(question.topic) ?? { topic: question.topic, correct: 0, total: 0 }
+    current.correct += submittedAttempts.filter((attempt) => attempt.answers?.[question.id] === question.correctChoice).length
+    current.total += submittedAttempts.length
+    topics.set(question.topic, current)
+  }
+  const topicAccuracy = submittedAttempts.length ? [...topics.values()].map((item) => ({ ...item, percent: Math.round((item.correct / item.total) * 100) })) : []
   return {
     submitted: submittedAttempts.length,
     notSubmitted: roster.length - submittedAttempts.length,
     averageScore,
+    completionRate: roster.length ? Math.round((submittedAttempts.length / roster.length) * 100) : 0,
+    progressCounts,
+    studentProgress,
+    scoreBands,
+    topicAccuracy,
     hardestQuestions,
   }
 }

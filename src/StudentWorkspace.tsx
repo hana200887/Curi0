@@ -5,6 +5,7 @@ import { auth, firebaseConfigured } from './firebase'
 import { ensureProfile } from './profile'
 import './App.css'
 import './workspace.css'
+import './redesign.css'
 
 type Attempt = { scorePercent: number; correct: number; incorrect: number; unanswered: number; durationSeconds: number; topicStats: { topic: string; correct: number; total: number; percent: number }[] }
 type AssessmentList = { id: string; title: string; durationMinutes: number; assignment: { opensAt: string | null; closesAt: string | null }; attempt: Attempt | null }

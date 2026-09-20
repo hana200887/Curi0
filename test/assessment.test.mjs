@@ -68,6 +68,31 @@ test('class dashboard separates not-submitted students from zero scores and surf
   assert.deepEqual(dashboard.hardestQuestions[0], { questionId: 'q2', topic: 'Lực kéo về', correctRate: 0 })
 })
 
+test('class dashboard separates every student progress state and summarizes score and topic analysis', () => {
+  const dashboard = buildClassDashboard({
+    roster: [
+      { id: 'submitted', displayName: 'Đã nộp' },
+      { id: 'active', displayName: 'Đang làm' },
+      { id: 'expired', displayName: 'Hết lượt' },
+      { id: 'waiting', displayName: 'Chưa bắt đầu' },
+    ],
+    assessment,
+    attempts: [{ studentId: 'submitted', answers: { q1: 'A', q2: 'D', q3: 'B' }, scorePercent: 67 }],
+    progress: [{ studentId: 'active', status: 'in_progress' }, { studentId: 'expired', status: 'expired' }],
+  })
+
+  assert.equal(dashboard.completionRate, 25)
+  assert.deepEqual(dashboard.progressCounts, { submitted: 1, inProgress: 1, expired: 1, notStarted: 1 })
+  assert.deepEqual(dashboard.studentProgress.map(item => [item.studentId, item.status]), [
+    ['submitted', 'submitted'], ['active', 'in_progress'], ['expired', 'expired'], ['waiting', 'not_started'],
+  ])
+  assert.deepEqual(dashboard.scoreBands.map(item => item.count), [0, 1, 0, 0])
+  assert.deepEqual(dashboard.topicAccuracy, [
+    { topic: 'Lực kéo về', correct: 1, total: 2, percent: 50 },
+    { topic: 'Năng lượng', correct: 1, total: 1, percent: 100 },
+  ])
+})
+
 test('grading counts invalid choices as unanswered and dashboards remain useful before submissions', () => {
   const result = gradeAttempt(assessment, { q1: 'Z' }, -4)
   const dashboard = buildClassDashboard({ roster: [{ id: 's1', displayName: 'Minh' }], assessment, attempts: [] })
